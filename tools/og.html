@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>og</title></head>
+<body style="background:#333"><p id="s">working…</p><canvas id="c" style="width:600px"></canvas>
+<script type="module">
+import '@fontsource-variable/newsreader';
+import '@fontsource-variable/newsreader/wght-italic.css';
+import '@fontsource/space-mono/400.css';
+const s = document.getElementById('s');
+const save = async (name, blob) => { const r = await fetch('/__save?name=' + name, { method: 'POST', body: blob }); if (!r.ok) throw new Error(name); };
+try {
+  const img = await createImageBitmap(await (await fetch('/img/portrait.png')).blob());
+  // trim transparent margins (keep bottom edge)
+  const t = new OffscreenCanvas(img.width, img.height), tc = t.getContext('2d');
+  tc.drawImage(img, 0, 0);
+  const d = tc.getImageData(0, 0, img.width, img.height).data;
+  let x0 = img.width, x1 = 0, y0 = img.height;
+  for (let y = 0; y < img.height; y++) for (let x = 0; x < img.width; x++) if (d[(y * img.width + x) * 4 + 3] > 20) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; }
+  const pad = 6; x0 = Math.max(0, x0 - pad); x1 = Math.min(img.width - 1, x1 + pad); y0 = Math.max(0, y0 - pad);
+  const w = x1 - x0 + 1, h = img.height - y0;
+  const trimmed = new OffscreenCanvas(w, h); trimmed.getContext('2d').drawImage(img, x0, y0, w, h, 0, 0, w, h);
+  const out = async (W, q) => { const H = Math.round(h * W / w); const c = new OffscreenCanvas(W, H); c.getContext('2d').drawImage(trimmed, 0, 0, W, H); return c.convertToBlob({ type: 'image/webp', quality: q }); };
+  // source is only ~600px wide, so don't upscale past ~1.5x
+  await save('portrait.webp', await out(Math.min(w * 1.5, 900) | 0, 0.92));
+  await save('portrait-sm.webp', await out(Math.min(w, 480), 0.88));
+  window.__dims = [w, h];
+
+  await document.fonts.load('400 80px "Newsreader Variable"'); await document.fonts.load('italic 400 80px "Newsreader Variable"'); await document.fonts.load('400 14px "Space Mono"');
+  const c = document.getElementById('c'); c.width = 1200; c.height = 630; const x = c.getContext('2d');
+  x.fillStyle = '#07080c'; x.fillRect(0, 0, 1200, 630);
+  const g = x.createRadialGradient(880, 360, 20, 880, 360, 420); g.addColorStop(0, 'rgba(79,136,216,.45)'); g.addColorStop(1, 'rgba(7,8,12,0)');
+  x.fillStyle = g; x.fillRect(0, 0, 1200, 630);
+  const ph = 600, pw = w * ph / h; x.drawImage(trimmed, 880 - pw / 2, 630 - ph, pw, ph);
+  x.fillStyle = '#9a9ca3'; x.font = '400 16px "Space Mono"'; x.letterSpacing = '3px'; x.fillText('HI, I\'M BARAKAT', 72, 200);
+  x.letterSpacing = '0px'; x.fillStyle = '#f4f4f2'; x.font = '400 76px "Newsreader Variable"'; x.fillText('Cybersecurity &', 72, 300);
+  x.fillStyle = '#84afe5'; x.font = 'italic 400 76px "Newsreader Variable"'; x.fillText('GRC', 72, 382);
+  x.fillStyle = '#f4f4f2'; x.font = '400 76px "Newsreader Variable"'; x.fillText(' Analyst', 72 + x.measureText('GRC').width + 6, 382);
+  x.fillStyle = '#9a9ca3'; x.font = '400 14px "Space Mono"'; x.letterSpacing = '3px'; x.fillText('BARAKAT BUKOLA ALLI · ISC2 CC', 72, 470);
+  x.fillStyle = '#84afe5'; x.beginPath(); x.arc(76, 520, 4, 0, 7); x.fill();
+  await save('og.jpg', await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.88)));
+  s.textContent = 'done ' + w + 'x' + h; window.__done = true;
+} catch (e) { s.textContent = 'ERR ' + e; window.__err = String(e); }
+</script></body></html>

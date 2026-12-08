@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>cutout</title>
+<style>body{background:repeating-conic-gradient(#ccc 0 25%,#fff 0 50%) 0 0/20px 20px;font:14px sans-serif}img{max-height:80vh}</style></head>
+<body><p id="s">working…</p><img id="out">
+<script type="module">
+import { removeBackground } from '@imgly/background-removal';
+const s = document.getElementById('s');
+async function webp(blob, w, q = 0.9) {
+  const bmp = await createImageBitmap(blob);
+  const h = Math.round(bmp.height * (w / bmp.width));
+  const c = new OffscreenCanvas(w, h); c.getContext('2d').drawImage(bmp, 0, 0, w, h);
+  return c.convertToBlob({ type: 'image/webp', quality: q });
+}
+async function save(name, blob) {
+  const r = await fetch('/__save?name=' + name, { method: 'POST', body: blob });
+  if (!r.ok) throw new Error('save failed ' + name);
+}
+try {
+  const src = await (await fetch('/tools/1.webp')).blob();
+  const cut = await removeBackground(src, { model: 'isnet', output: { format: 'image/png' },
+    progress: (k, a, b) => { s.textContent = `${k} ${a}/${b}`; } });
+  await save('portrait.png', cut);
+  await save('portrait.webp', await webp(cut, 900, 0.92));
+  await save('portrait-sm.webp', await webp(cut, 520, 0.88));
+  // also a plain compressed copy of the original photo for the About arch + OG
+  await save('photo-1.webp', await webp(src, 900, 0.86));
+  await save('photo-2.webp', await webp(await (await fetch('/tools/2.webp')).blob(), 900, 0.86));
+  document.getElementById('out').src = URL.createObjectURL(cut);
+  s.textContent = 'done';
+  window.__done = true;
+} catch (e) { s.textContent = 'ERR ' + e.message; window.__err = String(e); }
+</script></body></html>

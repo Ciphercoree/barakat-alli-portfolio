@@ -1,0 +1,7 @@
+node_modules
+dist
+.vercel
+.env*
+# original photos and raw cut-out stay local
+tools/*.webp
+tools/*.png
