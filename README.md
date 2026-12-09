@@ -1,10 +1,19 @@
 # Barakat Bukola Alli · Portfolio
 
+**Live:** https://barakat-alli.vercel.app
+
 Vite + vanilla JS, GSAP ScrollTrigger, Lenis, Three.js.
 
     npm install
     npm run dev       # http://localhost:5173
-    npm run build     # static site in dist/ (deploy to Netlify, Vercel, GitHub Pages…)
+    npm run build     # static site in dist/
+
+## Deploying
+
+The repo is connected to the Vercel project `barakat-alli`: every push to `main`
+builds and goes live at https://barakat-alli.vercel.app automatically.
+
+## Notes
 
 - Content lives in `src/data.js` (all from her CV; no phone number anywhere).
 - Project "films" are coded animations in `src/screens.js`.
